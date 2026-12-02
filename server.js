@@ -192,7 +192,8 @@ app.post('/api/chat', async (req, res) => {
 
         if (archivoContenido && archivoNombre) {
             const extension = archivoNombre.split('.').pop().toLowerCase();
-            const bufferBase64 = Buffer.from(archivoContenido.split(',')[1] || archivoContenido, 'base64');
+            const base64Data = archivoContenido.includes(',') ? archivoContenido.split(',')[1] : archivoContenido;
+            const bufferBase64 = Buffer.from(base64Data, 'base64');
 
             if (extension === 'pdf') {
                 const parsed = await pdfParse(bufferBase64);
@@ -202,7 +203,8 @@ app.post('/api/chat', async (req, res) => {
                 textoExtraidoDelArchivo = result.value;
             } else if (['jpg', 'jpeg', 'png'].includes(extension)) {
                 const worker = await getTesseractWorker();
-                const ret = await worker.recognize(archivoContenido);
+                // CORRECCIÓN: Se le pasa el Buffer de la imagen directamente a Tesseract
+                const ret = await worker.recognize(bufferBase64);
                 textoExtraidoDelArchivo = ret.data.text;
             } else {
                 textoExtraidoDelArchivo = bufferBase64.toString('utf8');
